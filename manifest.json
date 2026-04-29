@@ -1,0 +1,9 @@
+{
+  "name": "防災チェック・行動ガイド",
+  "short_name": "防災チェック",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#2563eb",
+  "lang": "ja"
+}

@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="都道府県を選んで公式防災リンクを一覧表示。シーン別の持ち出しチェック、ペットの防災、地震・水害の行動ガイド。オフラインでも利用できます。">
+  <link rel="manifest" href="manifest.json">
+  <title>防災チェック・行動ガイド</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #fff;
+      --text: #1f2937;
+      --sub: #6b7280;
+      --primary: #2563eb;
+      --primary-dim: #1d4ed8;
+      --ok: #059669;
+      --warn: #d97706;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container {
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.03);
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    h2 { margin: 0 0 10px; font-size: 17px; }
+    p { margin: 0; color: var(--sub); line-height: 1.55; }
+    select, input[type="text"], button {
+      font-size: 14px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-dim); border-color: var(--primary-dim); }
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.secondary:hover { background: #f9fafb; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tabs button {
+      flex: 1;
+      min-width: 140px;
+      font-weight: 600;
+    }
+    .tabs button.active {
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+    .panel[hidden] { display: none !important; }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .progress {
+      height: 10px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress > div {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width .2s ease;
+    }
+    .meta {
+      margin-top: 8px;
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+      gap: 10px;
+    }
+    .item:first-of-type { border-top: 0; }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-label.done {
+      color: var(--sub);
+      text-decoration: line-through;
+    }
+    .tag {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      color: var(--sub);
+      background: #fafafa;
+      flex-shrink: 0;
+    }
+    .scene-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .scene-chips button {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 500;
+    }
+    .scene-chips button.is-on {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .offline-badge {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--ok);
+      margin-top: 6px;
+    }
+    .guide-pick {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+    button.guide-card {
+      text-align: left;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    button.guide-card:hover {
+      background: #f8fafc;
+      border-color: var(--primary);
+    }
+    .guide-card small {
+      display: block;
+      margin-top: 6px;
+      font-weight: 400;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .guide-step {
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      background: #f8fafc;
+      border-radius: 0 10px 10px 0;
+      margin-bottom: 12px;
+    }
+    .guide-step h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .guide-step p { color: var(--text); }
+    .disclaimer {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 12px;
+      padding: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      color: #92400e;
+    }
+    .guide-nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      align-items: center;
+    }
+    .step-dots {
+      font-size: 13px;
+      color: var(--sub);
+      margin-left: auto;
+    }
+    .weather-out {
+      margin-top: 12px;
+      line-height: 1.65;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .weather-out .sub { color: var(--sub); font-size: 13px; margin-top: 8px; display: block; }
+    .region-links {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+    .region-links li { margin: 10px 0; line-height: 1.5; }
+    .region-links a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .region-links a:hover { color: var(--primary-dim); }
+    .region-links small {
+      display: block;
+      color: var(--sub);
+      font-weight: 400;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h1>防災チェック・行動ガイド</h1>
+      <p>シーン別の持ち出しリストと、地震・水害・<strong>ペット同伴</strong>の「次の一手」をオフラインでも確認します。<strong>お住まいの都道府県を選ぶと</strong>、公式防災リンクの入口と天気の代表地点が切り替わります（初期値は東京都）。警報・避難指示は<strong>気象庁・各自治体の公式情報</strong>を最優先してください。</p>
+      <span class="offline-badge" id="swStatus"></span>
+    </section>
+
+    <section class="card" id="regionCard" aria-labelledby="regionHeading">
+      <h2 id="regionHeading">地域設定・防災情報（公式リンク）</h2>
+      <p class="meta">個人情報や住所は取得していません。選択した都道府県はこの端末のブラウザに保存されます。</p>
+      <div class="row" style="margin-top:10px">
+        <label for="regionPrefSelect" class="meta" style="margin:0">お住まいの都道府県</label>
+        <select id="regionPrefSelect" aria-describedby="regionHeading"></select>
+      </div>
+      <ul class="region-links" id="regionLinksList"></ul>
+    </section>
+
+    <section class="card" id="weatherCard">
+      <h2>天気・雨の目安（Open-Meteo）</h2>
+      <p class="meta" id="weatherRegionHint">予報の参考表示です。警報・注意報・避難情報は気象庁・自治体で確認してください。</p>
+      <div class="row" style="margin-top:10px">
+        <button type="button" id="weatherGeoBtn">現在地で更新</button>
+        <button type="button" id="weatherPrefBtn" class="secondary">代表地点で更新</button>
+      </div>
+      <div id="weatherOut" class="weather-out meta" aria-live="polite"></div>
+    </section>
+
+    <div class="tabs">
+      <button type="button" id="tabGuide" class="active">行動ガイド</button>
+      <button type="button" id="tabCheck" class="secondary">持ち出しチェック</button>
+    </div>
+
+    <section class="card panel" id="panelGuide">
+      <h2>状況を選ぶ</h2>
+      <div class="guide-pick" id="guidePick"></div>
+      <div id="guideRun" hidden>
+        <p class="meta" id="guideTitle"></p>
+        <div id="guideSteps"></div>
+        <p class="disclaimer" id="guideDisclaimer"></p>
+        <div class="guide-nav">
+          <button type="button" id="guidePrev" class="secondary">戻る</button>
+          <button type="button" id="guideNext">次へ</button>
+          <button type="button" id="guideToChecklist" class="secondary" hidden>持ち出しチェックへ</button>
+          <span class="step-dots" id="guideStepMeta"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card panel" id="panelCheck" hidden>
+      <h2>シーンを選ぶ</h2>
+      <div class="scene-chips" id="sceneChips"></div>
+      <p class="meta" id="sceneHint"></p>
+
+      <h2 style="margin-top:16px">家族構成（持ち出しシーン用）</h2>
+      <div class="row">
+        <select id="familyType"></select>
+        <button type="button" id="resetBtn" class="secondary">このシーン・構成でリスト初期化</button>
+      </div>
+      <div class="meta" id="summaryText">進捗: 0 / 0</div>
+      <div class="progress"><div id="progressBar"></div></div>
+
+      <h2 style="margin-top:16px">チェックリスト</h2>
+      <div id="checklist"></div>
+
+      <h2 style="margin-top:16px">カスタム追加（今のシーン）</h2>
+      <div class="row">
+        <input id="customName" type="text" placeholder="例: ペットのキャリーケース">
+        <button type="button" id="addBtn">追加</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "bousai-check-state-v2";
+    const STATE_VERSION = 4;
+
+    /** 代表地点は県庁所在地付近の目安（天気API用）。公式URLは庁サイトトップ（東京都のみ防災専用ドメイン）。 */
+    const PREFECTURES = [
+      { code: "01", name: "北海道", slug: "hokkaido", metro: false, lat: 43.0642, lon: 141.3469 },
+      { code: "02", name: "青森県", slug: "aomori", metro: false, lat: 40.8244, lon: 140.7406 },
+      { code: "03", name: "岩手県", slug: "iwate", metro: false, lat: 39.7036, lon: 141.1527 },
+      { code: "04", name: "宮城県", slug: "miyagi", metro: false, lat: 38.2682, lon: 140.8694 },
+      { code: "05", name: "秋田県", slug: "akita", metro: false, lat: 39.7186, lon: 140.1024 },
+      { code: "06", name: "山形県", slug: "yamagata", metro: false, lat: 38.2404, lon: 140.3633 },
+      { code: "07", name: "福島県", slug: "fukushima", metro: false, lat: 37.7503, lon: 140.4676 },
+      { code: "08", name: "茨城県", slug: "ibaraki", metro: false, lat: 36.3418, lon: 140.4468 },
+      { code: "09", name: "栃木県", slug: "tochigi", metro: false, lat: 36.5658, lon: 139.8836 },
+      { code: "10", name: "群馬県", slug: "gunma", metro: false, lat: 36.3911, lon: 139.0608 },
+      { code: "11", name: "埼玉県", slug: "saitama", metro: false, lat: 35.8578, lon: 139.6489 },
+      { code: "12", name: "千葉県", slug: "chiba", metro: false, lat: 35.6074, lon: 140.1065 },
+      { code: "13", name: "東京都", slug: "tokyo", metro: true, lat: 35.681236, lon: 139.767125 },
+      { code: "14", name: "神奈川県", slug: "kanagawa", metro: false, lat: 35.4478, lon: 139.6425 },
+      { code: "15", name: "新潟県", slug: "niigata", metro: false, lat: 37.9161, lon: 139.0364 },
+      { code: "16", name: "富山県", slug: "toyama", metro: false, lat: 36.6953, lon: 137.2113 },
+      { code: "17", name: "石川県", slug: "ishikawa", metro: false, lat: 36.561, lon: 136.6564 },
+      { code: "18", name: "福井県", slug: "fukui", metro: false, lat: 36.0652, lon: 136.2216 },
+      { code: "19", name: "山梨県", slug: "yamanashi", metro: false, lat: 35.6636, lon: 138.5684 },
+      { code: "20", name: "長野県", slug: "nagano", metro: false, lat: 36.6486, lon: 138.1942 },
+      { code: "21", name: "岐阜県", slug: "gifu", metro: false, lat: 35.4233, lon: 136.7606 },
+      { code: "22", name: "静岡県", slug: "shizuoka", metro: false, lat: 34.9756, lon: 138.3826 },
+      { code: "23", name: "愛知県", slug: "aichi", metro: false, lat: 35.1802, lon: 136.9066 },
+      { code: "24", name: "三重県", slug: "mie", metro: false, lat: 34.7303, lon: 136.5086 },
+      { code: "25", name: "滋賀県", slug: "shiga", metro: false, lat: 35.0045, lon: 135.8686 },
+      { code: "26", name: "京都府", slug: "kyoto", metro: false, lat: 35.0211, lon: 135.7556 },
+      { code: "27", name: "大阪府", slug: "osaka", metro: false, lat: 34.6937, lon: 135.5023 },
+      { code: "28", name: "兵庫県", slug: "hyogo", metro: false, lat: 34.6913, lon: 135.183 },
+      { code: "29", name: "奈良県", slug: "nara", metro: false, lat: 34.6851, lon: 135.8049 },
+      { code: "30", name: "和歌山県", slug: "wakayama", metro: false, lat: 34.2261, lon: 135.1675 },
+      { code: "31", name: "鳥取県", slug: "tottori", metro: false, lat: 35.5036, lon: 134.2384 },
+      { code: "32", name: "島根県", slug: "shimane", metro: false, lat: 35.4723, lon: 133.0505 },
+      { code: "33", name: "岡山県", slug: "okayama", metro: false, lat: 34.6618, lon: 133.9348 },
+      { code: "34", name: "広島県", slug: "hiroshima", metro: false, lat: 34.3853, lon: 132.4553 },
+      { code: "35", name: "山口県", slug: "yamaguchi", metro: false, lat: 34.1858, lon: 131.4705 },
+      { code: "36", name: "徳島県", slug: "tokushima", metro: false, lat: 34.0658, lon: 134.5593 },
+      { code: "37", name: "香川県", slug: "kagawa", metro: false, lat: 34.3401, lon: 134.0434 },
+      { code: "38", name: "愛媛県", slug: "ehime", metro: false, lat: 33.8416, lon: 132.7657 },
+      { code: "39", name: "高知県", slug: "kochi", metro: false, lat: 33.5597, lon: 133.5311 },
+      { code: "40", name: "福岡県", slug: "fukuoka", metro: false, lat: 33.5904, lon: 130.4017 },
+      { code: "41", name: "佐賀県", slug: "saga", metro: false, lat: 33.2494, lon: 130.2989 },
+      { code: "42", name: "長崎県", slug: "nagasaki", metro: false, lat: 32.7448, lon: 129.8737 },
+      { code: "43", name: "熊本県", slug: "kumamoto", metro: false, lat: 32.8031, lon: 130.7079 },
+      { code: "44", name: "大分県", slug: "oita", metro: false, lat: 33.2382, lon: 131.6126 },
+      { code: "45", name: "宮崎県", slug: "miyazaki", metro: false, lat: 31.9077, lon: 131.4202 },
+      { code: "46", name: "鹿児島県", slug: "kagoshima", metro: false, lat: 31.5966, lon: 130.5571 },
+      { code: "47", name: "沖縄県", slug: "okinawa", metro: false, lat: 26.2124, lon: 127.6809 }
+    ];
+
+    function prefEntryByCode(code) {
+      return PREFECTURES.find((p) => p.code === code) || PREFECTURES.find((p) => p.code === "13");
+    }
+
+    function portalUrlForPref(p) {
+      if (p.metro) return "https://www.bousai.metro.tokyo.lg.jp/";
+      return "https://www.pref." + p.slug + ".lg.jp/";
+    }
+
+    const sceneConfig = {
+      daily: {
+        label: "日常準備",
+        hint: "定期的に見直す用。発災前の備えを確認します。",
+        items: [
+          { id: "water_stock", name: "飲料水の備蓄量を確認", category: "備蓄" },
+          { id: "food_exp", name: "非常食の賞味期限を確認", category: "備蓄" },
+          { id: "battery", name: "懐中電灯・ラジオの電池", category: "道具" },
+          { id: "route", name: "避難経路・集合場所を家族で確認", category: "計画" },
+          { id: "hazard", name: "ハザードマップ・防災情報を確認（画面上部の地域設定・公式リンク）", category: "情報" },
+          { id: "contacts", name: "緊急連絡先を紙でも控えた", category: "情報" },
+          { id: "pet_plan", name: "ペットの避難先（預かり・同行可の場所）を調べた", category: "ペット" },
+          { id: "pet_photo", name: "ペットの写真・特徴をスマホと紙の両方で残した", category: "ペット" },
+          { id: "pet_id", name: "マイクロチップ・登録・迷子札・首輪を確認した", category: "ペット" }
+        ]
+      },
+      emergency: {
+        label: "発災直後・持ち出し",
+        hint: "すぐ出る・家を離れる直前の荷物確認用。",
+        useFamilyTemplate: true
+      },
+      pet: {
+        label: "ペット用",
+        hint: "犬・猫など小動物の持ち出し・避難に。種類に合わせてカスタム追加してください。",
+        items: [
+          { id: "pet_carrier", name: "キャリー・クレート（慣らし済み）", category: "移動" },
+          { id: "pet_leash", name: "リード・ハーネス・首輪（予備含む）", category: "移動" },
+          { id: "pet_food", name: "ペットフード（数日分・いつもの銘柄）", category: "食事" },
+          { id: "pet_water", name: "飲み水・給水ボウル・シリンジ等", category: "食事" },
+          { id: "pet_meds", name: "常用薬・処方薬（動物病院の連絡先メモ）", category: "健康" },
+          { id: "pet_vaccine", name: "ワクチン証明・診療記録のコピー", category: "書類" },
+          { id: "pet_waste", name: "トイレシート・砂・袋・消臭", category: "衛生" },
+          { id: "pet_towel", name: "タオル・ブランケット（保温・保冷）", category: "衛生" },
+          { id: "pet_muzzle", name: "口輪（必要な犬種・ストレス時）", category: "安全" },
+          { id: "pet_calmer", name: "お気に入りのおもちゃ・普段のブランケット", category: "安心" }
+        ]
+      },
+      shelter: {
+        label: "避難所・長期",
+        hint: "避難所生活や長期化を想定した追加品。",
+        items: [
+          { id: "charger", name: "充電器・モバイルバッテリー", category: "通信" },
+          { id: "meds", name: "常備薬・処方薬（手帳のコピー）", category: "衛生" },
+          { id: "mask", name: "マスク・消毒液", category: "衛生" },
+          { id: "clothes", name: "着替え・タオル", category: "衣類" },
+          { id: "id_copy", name: "身分証のコピー", category: "書類" },
+          { id: "cash", name: "現金（小額・細かい硬貨）", category: "生活" },
+          { id: "wrap", name: "ビニール袋・ゴミ袋", category: "衛生" },
+          { id: "pet_pack_shelter", name: "ペットの餌・水・薬・トイレ用品・キャリー", category: "ペット" }
+        ]
+      },
+      car: {
+        label: "車で避難",
+        hint: "車移動・車中泊を想定。水害時は無理な車の移動は避けてください。",
+        items: [
+          { id: "water_car", name: "車載用の飲料水", category: "基本" },
+          { id: "blanket", name: "毛布・防寒具", category: "衣類" },
+          { id: "map_paper", name: "紙の地図（圏外対策）", category: "情報" },
+          { id: "tools", name: "三角表示板・簡易工具", category: "車" },
+          { id: "shoes", name: "歩ける靴（運転靴以外）", category: "衣類" },
+          { id: "food_bar", name: "携行食・チョコレート等", category: "基本" },
+          { id: "pet_car", name: "ペット（キャリー・リード・水・フード）", category: "ペット" }
+        ]
+      }
+    };
+
+    const templateByFamily = {
+      single: {
+        label: "単身",
+        items: [
+          { id: "water", name: "飲料水", category: "基本" },
+          { id: "food", name: "非常食", category: "基本" },
+          { id: "light", name: "懐中電灯", category: "道具" },
+          { id: "radio", name: "携帯ラジオ", category: "情報" },
+          { id: "medicine", name: "常備薬", category: "衛生" },
+          { id: "wallet", name: "財布・身分証", category: "書類" }
+        ]
+      },
+      couple: {
+        label: "夫婦・2人世帯",
+        items: [
+          { id: "water", name: "飲料水", category: "基本" },
+          { id: "food", name: "非常食", category: "基本" },
+          { id: "toilet", name: "携帯トイレ", category: "衛生" },
+          { id: "battery", name: "予備電池・モバイルバッテリー", category: "道具" },
+          { id: "contact", name: "連絡先メモ（紙）", category: "情報" },
+          { id: "wallet", name: "財布・身分証", category: "書類" }
+        ]
+      },
+      family_with_kids: {
+        label: "子どもあり",
+        items: [
+          { id: "water", name: "飲料水", category: "基本" },
+          { id: "food", name: "非常食", category: "基本" },
+          { id: "diaper", name: "おむつ・おしりふき", category: "子ども" },
+          { id: "milk", name: "ミルク・哺乳瓶（必要なら）", category: "子ども" },
+          { id: "toy", name: "安心できるおもちゃ・着替え", category: "子ども" },
+          { id: "carrier", name: "抱っこ紐・ベビーカー（状況に応じ）", category: "子ども" }
+        ]
+      }
+    };
+
+    const actionGuides = {
+      earthquake: {
+        title: "地震のとき",
+        disclaimer: "揺れの大きさ・火災の有無・建物の損傷で最善手は変わります。自治体・消防の指示を優先し、無理な行動は避けてください。",
+        steps: [
+          {
+            title: "揺れている間",
+            body: "身の安全を最優先。机の下など丈夫な遮蔽の近くで頭を守る。火の始末に飛びつかない。エレベーターは使わない。"
+          },
+          {
+            title: "揺れがおさまったら",
+            body: "火元の確認（無理のない範囲）。足元と避難経路の安全確認。土砂災害警戒区域なら早めの避難判断を。"
+          },
+          {
+            title: "情報収集",
+            body: "自治体の防災放送・ラジオ・公式アプリで状況確認。安否確認は電話より短いメッセージや災害用伝言ダイヤル等を検討。"
+          },
+          {
+            title: "避難の判断",
+            body: "自宅が安全でも、津波・土砂災害の恐れがある場合は指示・ハザードマップに従い避難。迷ったら早め・高所・内陸を。"
+          },
+          {
+            title: "持ち出し",
+            body: "無理のない範囲で最低限の荷物。足元・照明・連絡手段を優先。下の「持ち出しチェック」でシーンに合わせて確認できます。"
+          }
+        ]
+      },
+      flood: {
+        title: "豪雨・水害のとき",
+        disclaimer: "河川の氾濫・内水・土砂災害のリスクは場所で大きく異なります。気象警報・避難情報・自治体の指示を最優先してください。",
+        steps: [
+          {
+            title: "早めの判断",
+            body: "夜間・浸水が始まると避難は危険になりやすい。警戒レベルやハザードマップを踏まえ、迷う前に行動を。"
+          },
+          {
+            title: "避難経路",
+            body: "冠水・横断できない深さでは車は流される恐れがあります。徒歩避難の可否は状況次第。川沿い・崖下は特に注意。"
+          },
+          {
+            title: "屋内で待つ場合",
+            body: "2階以上へ。停電・断水に備え水と食料。浸水が想定されるなら電源に触れない。救助要請の方法を確認。"
+          },
+          {
+            title: "情報",
+            body: "気象庁・自治体の発表、避難所開設情報を確認。スマホの充電を温存。"
+          },
+          {
+            title: "持ち出し",
+            body: "防水バッグがあれば貴重品・書類を。長靴だけに頼らず、状況に合わせて。車避難シーンのリストも参照。"
+          }
+        ]
+      },
+      evac: {
+        title: "避難を考え始めたとき",
+        disclaimer: "「避難」は必ずしも避難所へ行くことだけではありません。危険が迫る前に、安全な場所・知人宅なども選択肢です。",
+        steps: [
+          {
+            title: "今いる場所は安全か",
+            body: "ハザードマップ・気象・地盤・周辺の火災リスクを思い出す。夜・視界不良・高齢者・乳幼児がいるほど早めが安全。"
+          },
+          {
+            title: "どこへ・どう行くか",
+            body: "集合場所・避難所・経路を家族で共有。連絡が取れない前提で待ち合わせ場所を決めておく。"
+          },
+          {
+            title: "誰が何をするか",
+            body: "持ち出し・車出し・ペット・介助の役割分担。無理な役割は割り当てない。"
+          },
+          {
+            title: "持ち出しの優先順位",
+            body: "命・身の安全・連絡手段・薬・身分。荷物にこだわりすぎて出遅れないよう、リストは事前に決めておく。"
+          },
+          {
+            title: "次のアクション",
+            body: "「持ち出しチェック」でシーン（発災直後・避難所・車・ペット用）を切り替えて最終確認。"
+          }
+        ]
+      },
+      pet: {
+        title: "ペットと災害のとき",
+        disclaimer: "自治体・動物愛護センター・獣医師会の案内を確認してください。避難所のペット同伴可否は地域・施設で異なります。種類（犬・猫・小動物・鳥など）で必要品が変わります。",
+        steps: [
+          {
+            title: "平常からの備え",
+            body: "キャリーや口輪に慣らしておく。フード・水は数日分。ワクチン証明や診療情報のコピー、マイクロチップ登録・迷子札。自治体の「ペット同行的避難」や一時預かり先を調べ、預かってもらえる知人も決めておく。"
+          },
+          {
+            title: "避難所とペット",
+            body: "多くの避難所はペットを室内に入れられない・同伴不可の場合があります。ペット可の施設、動物病院、ペットホテル、ホテル、知人宅を事前にリスト化。迷ったら獣医・行政の案内に従う。"
+          },
+          {
+            title: "いざという時の行動",
+            body: "外に置き去りにしたり、ロープで固定したままにしたりしない。パニックで逃げ出すことがあるため、リード・キャリーは必須。人混みでは噛みつき・逃走に注意し、無理に触れない。"
+          },
+          {
+            title: "熱中症・脱水・車",
+            body: "車内放置は厳禁。こまめに水を。猫などは扉の開閉で逃げないよう注意。停電時はエアコンが使えない車内に長く置かない。"
+          },
+          {
+            title: "持ち出しの最終確認",
+            body: "「持ち出しチェック」の「ペット用」シーンで、種類に合わせて項目を確認。鳥・小動物は保温・ケージの固定など、別途カスタム追加してください。"
+          }
+        ]
+      }
+    };
+
+    function wmoWeatherJa(code) {
+      if (code === 0) return "晴れ";
+      if (code <= 3) return "くもり";
+      if (code <= 48) return "霧・くもり";
+      if (code <= 57) return "みぞれ・小雨";
+      if (code <= 67) return "雨";
+      if (code <= 77) return "雪";
+      if (code <= 82) return "にわか雨";
+      if (code <= 86) return "雪のにわか";
+      if (code <= 99) return "雷雨の可能性";
+      return "不明";
+    }
+
+    async function fetchOpenMeteo(lat, lon) {
+      const p = new URLSearchParams({
+        latitude: String(lat),
+        longitude: String(lon),
+        current_weather: "true",
+        hourly: "precipitation_probability,precipitation",
+        forecast_days: "2",
+        timezone: "Asia/Tokyo"
+      });
+      const res = await fetch("https://api.open-meteo.com/v1/forecast?" + p.toString());
+      if (!res.ok) throw new Error("forecast http " + res.status);
+      return res.json();
+    }
+
+    function renderWeather(el, data, locationLabel) {
+      const cw = data.current_weather;
+      const hourly = data.hourly;
+      const probs = hourly.precipitation_probability || [];
+      const precips = hourly.precipitation || [];
+      const n = Math.min(24, probs.length, precips.length);
+      let maxP = 0;
+      let sumR = 0;
+      for (let i = 0; i < n; i++) {
+        maxP = Math.max(maxP, Number(probs[i]) || 0);
+        sumR += Number(precips[i]) || 0;
+      }
+      el.replaceChildren();
+      const parts = [
+        "地点: " + locationLabel,
+        "予報時刻（現在値）: " + cw.time,
+        "気温: " + cw.temperature + "°C / 天気: " + wmoWeatherJa(cw.weathercode),
+        "今後24時間・降水確率（予報の最大）: " + maxP + "%",
+        "同・予想降水量の合計: " + (Math.round(sumR * 10) / 10) + " mm"
+      ];
+      if (maxP >= 50 || sumR >= 20) {
+        parts.push("→ 雨が強まる予報が含まれる可能性があります。ハザードマップと気象庁・自治体の情報を確認してください。");
+      }
+      parts.forEach((line, i) => {
+        if (i) el.appendChild(document.createElement("br"));
+        el.appendChild(document.createTextNode(line));
+      });
+      const sub = document.createElement("span");
+      sub.className = "sub";
+      sub.textContent = "データ: Open-Meteo（https://open-meteo.com/）";
+      el.appendChild(document.createElement("br"));
+      el.appendChild(sub);
+    }
+
+    const tabGuide = document.getElementById("tabGuide");
+    const tabCheck = document.getElementById("tabCheck");
+    const panelGuide = document.getElementById("panelGuide");
+    const panelCheck = document.getElementById("panelCheck");
+    const guidePick = document.getElementById("guidePick");
+    const guideRun = document.getElementById("guideRun");
+    const guideTitle = document.getElementById("guideTitle");
+    const guideSteps = document.getElementById("guideSteps");
+    const guideDisclaimer = document.getElementById("guideDisclaimer");
+    const guidePrev = document.getElementById("guidePrev");
+    const guideNext = document.getElementById("guideNext");
+    const guideToChecklist = document.getElementById("guideToChecklist");
+    const guideStepMeta = document.getElementById("guideStepMeta");
+    const sceneChips = document.getElementById("sceneChips");
+    const sceneHint = document.getElementById("sceneHint");
+    const familyTypeEl = document.getElementById("familyType");
+    const resetBtn = document.getElementById("resetBtn");
+    const checklistEl = document.getElementById("checklist");
+    const summaryTextEl = document.getElementById("summaryText");
+    const progressBarEl = document.getElementById("progressBar");
+    const customNameEl = document.getElementById("customName");
+    const addBtn = document.getElementById("addBtn");
+    const swStatus = document.getElementById("swStatus");
+    const weatherOut = document.getElementById("weatherOut");
+    const weatherGeoBtn = document.getElementById("weatherGeoBtn");
+    const weatherPrefBtn = document.getElementById("weatherPrefBtn");
+    const weatherRegionHint = document.getElementById("weatherRegionHint");
+    const regionPrefSelect = document.getElementById("regionPrefSelect");
+    const regionLinksList = document.getElementById("regionLinksList");
+
+    let guideKey = null;
+    let guideIndex = 0;
+
+    function patchMissingScenes(state) {
+      const ft = (state.ui && state.ui.familyType) || state.familyType || "single";
+      if (!state.ui) state.ui = { mainTab: "guide", scene: "daily", familyType: ft, regionPref: "13" };
+      if (!state.ui.familyType) state.ui.familyType = ft;
+      if (!state.ui.regionPref) state.ui.regionPref = "13";
+      for (const key of Object.keys(sceneConfig)) {
+        if (state.scenes[key]) continue;
+        const cfg = sceneConfig[key];
+        if (cfg.useFamilyTemplate) {
+          const tpl = templateByFamily[state.ui.familyType];
+          state.scenes[key] = tpl.items.map((item) => ({ ...item, checked: false, custom: false }));
+        } else {
+          state.scenes[key] = cfg.items.map((item) => ({ ...item, checked: false, custom: false }));
+        }
+      }
+    }
+
+    /** 設定にだけ増えた品目を既存シーンへ追記（チェック状態は維持） */
+    function mergeNewItemsFromConfig(state) {
+      for (const key of Object.keys(sceneConfig)) {
+        const cfg = sceneConfig[key];
+        if (cfg.useFamilyTemplate || !state.scenes[key]) continue;
+        const existing = new Set(state.scenes[key].map((i) => i.id));
+        for (const item of cfg.items) {
+          if (!existing.has(item.id)) {
+            state.scenes[key].push({ ...item, checked: false, custom: false });
+            existing.add(item.id);
+          }
+        }
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.scenes && [2, 3, 4].includes(parsed.version)) {
+          patchMissingScenes(parsed);
+          mergeNewItemsFromConfig(parsed);
+          parsed.version = STATE_VERSION;
+          return parsed;
+        }
+      } catch (_e) {}
+      return migrateV1();
+    }
+
+    function migrateV1() {
+      try {
+        const old = JSON.parse(localStorage.getItem("bousai-check-state-v1"));
+        if (old && old.familyType && Array.isArray(old.items)) {
+          const ft = old.familyType;
+          const emergencyItems = old.items.map((it) => ({
+            id: it.id,
+            name: it.name,
+            category: it.category,
+            checked: !!it.checked,
+            custom: !!it.custom
+          }));
+          return createFreshState(ft, emergencyItems);
+        }
+      } catch (_e) {}
+      return null;
+    }
+
+    function createFreshState(familyType, emergencyOverride) {
+      const scenes = {};
+      for (const key of Object.keys(sceneConfig)) {
+        const cfg = sceneConfig[key];
+        if (cfg.useFamilyTemplate) {
+          const tpl = templateByFamily[familyType];
+          const base = emergencyOverride
+            ? emergencyOverride
+            : tpl.items.map((item) => ({ ...item, checked: false, custom: false }));
+          scenes[key] = base;
+        } else {
+          scenes[key] = cfg.items.map((item) => ({ ...item, checked: false, custom: false }));
+        }
+      }
+      return {
+        version: STATE_VERSION,
+        ui: { mainTab: "guide", scene: "daily", familyType, regionPref: "13" },
+        scenes
+      };
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getSceneItems(state) {
+      const sc = state.ui.scene;
+      return state.scenes[sc] || [];
+    }
+
+    function setupFamilyOptions() {
+      familyTypeEl.innerHTML = "";
+      Object.entries(templateByFamily).forEach(([value, data]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = data.label;
+        familyTypeEl.appendChild(option);
+      });
+    }
+
+    function setupSceneChips(state) {
+      sceneChips.innerHTML = "";
+      Object.entries(sceneConfig).forEach(([key, cfg]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = cfg.label;
+        b.className = state.ui.scene === key ? "is-on" : "";
+        b.addEventListener("click", () => {
+          state.ui.scene = key;
+          saveState(state);
+          setupSceneChips(state);
+          sceneHint.textContent = cfg.hint;
+          familyTypeEl.disabled = key !== "emergency";
+          renderChecklist(state);
+        });
+        sceneChips.appendChild(b);
+      });
+      sceneHint.textContent = sceneConfig[state.ui.scene].hint;
+      familyTypeEl.disabled = state.ui.scene !== "emergency";
+    }
+
+    function renderChecklist(state) {
+      checklistEl.innerHTML = "";
+      const items = getSceneItems(state);
+
+      items.forEach((item) => {
+        const row = document.createElement("div");
+        row.className = "item";
+
+        const left = document.createElement("div");
+        left.className = "item-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = item.checked;
+        checkbox.addEventListener("change", () => {
+          item.checked = checkbox.checked;
+          saveState(state);
+          renderChecklist(state);
+        });
+
+        const label = document.createElement("span");
+        label.className = "item-label" + (item.checked ? " done" : "");
+        label.textContent = item.name;
+
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = item.category;
+
+        left.appendChild(checkbox);
+        left.appendChild(label);
+        row.appendChild(left);
+        row.appendChild(tag);
+        checklistEl.appendChild(row);
+      });
+
+      const doneCount = items.filter((i) => i.checked).length;
+      const total = items.length;
+      const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+      const sceneLabel = sceneConfig[state.ui.scene].label;
+      summaryTextEl.textContent = `「${sceneLabel}」進捗: ${doneCount} / ${total} (${percent}%)`;
+      progressBarEl.style.width = percent + "%";
+      familyTypeEl.value = state.ui.familyType;
+    }
+
+    function setMainTab(state, which) {
+      state.ui.mainTab = which;
+      saveState(state);
+      const isGuide = which === "guide";
+      panelGuide.hidden = !isGuide;
+      panelCheck.hidden = isGuide;
+      tabGuide.classList.toggle("active", isGuide);
+      tabGuide.classList.toggle("secondary", !isGuide);
+      tabCheck.classList.toggle("active", !isGuide);
+      tabCheck.classList.toggle("secondary", isGuide);
+    }
+
+    function openGuide(key) {
+      guideKey = key;
+      guideIndex = 0;
+      guidePick.hidden = true;
+      guideRun.hidden = false;
+      renderGuideStep();
+    }
+
+    function closeGuide() {
+      guideKey = null;
+      guidePick.hidden = false;
+      guideRun.hidden = true;
+    }
+
+    function renderGuideStep() {
+      const g = actionGuides[guideKey];
+      if (!g) return;
+      guideTitle.textContent = g.title;
+      guideDisclaimer.textContent = g.disclaimer;
+      const step = g.steps[guideIndex];
+      guideSteps.innerHTML = "";
+      const box = document.createElement("div");
+      box.className = "guide-step";
+      box.innerHTML = "<h3>" + escapeHtml(step.title) + "</h3><p>" + escapeHtml(step.body) + "</p>";
+      guideSteps.appendChild(box);
+      guideStepMeta.textContent = (guideIndex + 1) + " / " + g.steps.length;
+      guidePrev.disabled = guideIndex === 0;
+      const last = guideIndex === g.steps.length - 1;
+      guideNext.textContent = last ? "選び直す" : "次へ";
+      guideToChecklist.hidden = !last;
+      guideToChecklist.textContent = guideKey === "pet" ? "ペットの持ち出しへ" : "持ち出しチェックへ";
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    function bootGuidePick() {
+      guidePick.innerHTML = "";
+      const entries = [
+        ["earthquake", "地震", "揺れ・火災・避難の考え方まで"],
+        ["flood", "豪雨・水害", "早めの判断と避難の注意点"],
+        ["evac", "避難を考え始めた", "誰が・何を・どこへの整理"],
+        ["pet", "ペットと災害", "避難所・持ち出し・熱中症の注意"]
+      ];
+      entries.forEach(([key, title, sub]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "guide-card";
+        btn.innerHTML = title + "<small>" + sub + "</small>";
+        btn.addEventListener("click", () => openGuide(key));
+        guidePick.appendChild(btn);
+      });
+    }
+
+    function boot() {
+      setupFamilyOptions();
+      let state = loadState() || createFreshState("single");
+      saveState(state);
+
+      setupSceneChips(state);
+      renderChecklist(state);
+      setMainTab(state, state.ui.mainTab || "guide");
+      bootGuidePick();
+
+      tabGuide.addEventListener("click", () => setMainTab(state, "guide"));
+      tabCheck.addEventListener("click", () => setMainTab(state, "checklist"));
+
+      familyTypeEl.addEventListener("change", () => {
+        const prev = state.scenes.emergency || [];
+        const byId = Object.fromEntries(prev.map((i) => [i.id, i]));
+        state.ui.familyType = familyTypeEl.value;
+        const tpl = templateByFamily[state.ui.familyType];
+        state.scenes.emergency = tpl.items.map((item) => ({
+          ...item,
+          checked: byId[item.id] ? !!byId[item.id].checked : false,
+          custom: false
+        }));
+        prev.filter((i) => i.custom).forEach((ci) => {
+          state.scenes.emergency.push({ ...ci });
+        });
+        saveState(state);
+        renderChecklist(state);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        const sc = state.ui.scene;
+        const cfg = sceneConfig[sc];
+        if (cfg.useFamilyTemplate) {
+          const tpl = templateByFamily[state.ui.familyType];
+          state.scenes[sc] = tpl.items.map((item) => ({ ...item, checked: false, custom: false }));
+        } else {
+          state.scenes[sc] = cfg.items.map((item) => ({ ...item, checked: false, custom: false }));
+        }
+        saveState(state);
+        setupSceneChips(state);
+        renderChecklist(state);
+      });
+
+      addBtn.addEventListener("click", () => {
+        const name = customNameEl.value.trim();
+        if (!name) return;
+        const items = getSceneItems(state);
+        items.push({
+          id: "custom-" + Date.now(),
+          name,
+          category: "カスタム",
+          checked: false,
+          custom: true
+        });
+        customNameEl.value = "";
+        saveState(state);
+        renderChecklist(state);
+      });
+
+      guidePrev.addEventListener("click", () => {
+        if (!guideKey) return;
+        if (guideIndex > 0) {
+          guideIndex--;
+          renderGuideStep();
+        }
+      });
+
+      guideNext.addEventListener("click", () => {
+        if (!guideKey) return;
+        const g = actionGuides[guideKey];
+        if (guideIndex < g.steps.length - 1) {
+          guideIndex++;
+          renderGuideStep();
+        } else {
+          closeGuide();
+        }
+      });
+
+      guideToChecklist.addEventListener("click", () => {
+        state.ui.scene = guideKey === "pet" ? "pet" : "emergency";
+        saveState(state);
+        setupSceneChips(state);
+        renderChecklist(state);
+        setMainTab(state, "checklist");
+        closeGuide();
+      });
+
+      async function loadWeather(lat, lon, label) {
+        weatherOut.replaceChildren();
+        weatherOut.appendChild(document.createTextNode("読み込み中…"));
+        try {
+          const data = await fetchOpenMeteo(lat, lon);
+          renderWeather(weatherOut, data, label);
+        } catch (_e) {
+          weatherOut.replaceChildren();
+          weatherOut.appendChild(document.createTextNode(
+            "天気データを取得できませんでした（オフライン・通信エラー・制限など）。ネット接続を確認してください。"
+          ));
+        }
+      }
+
+      async function loadWeatherForSelectedPref() {
+        const p = prefEntryByCode(state.ui.regionPref);
+        const label =
+          p.name + "の代表地点（目安・緯度 " + p.lat + ", 経度 " + p.lon + "）";
+        await loadWeather(p.lat, p.lon, label);
+      }
+
+      function renderRegionLinks() {
+        const p = prefEntryByCode(state.ui.regionPref);
+        regionLinksList.innerHTML = "";
+        const rows = [];
+        rows.push({
+          href: portalUrlForPref(p),
+          label: p.metro ? "東京都 防災ホームページ" : p.name + " 公式サイト（防災はサイト内の案内から）",
+          small: p.metro
+            ? "防災情報・訓練・各種資料の入口"
+            : "お住まいの市町村の防災・避難情報へは、県・府のサイトからたどってください。"
+        });
+        if (p.code === "13") {
+          rows.push({
+            href: "https://www.hazardmap-bousai.metro.tokyo.lg.jp/",
+            label: "東京都 ハザードマップ",
+            small: "洪水・土砂災害・高潮などのリスク確認"
+          });
+        } else {
+          rows.push({
+            href: "https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html",
+            label: "ハザードマップポータル（国・全国）",
+            small: "各自治体のハザードマップへリンクできます。"
+          });
+        }
+        rows.push({
+          href: "https://www.jma.go.jp/bosai/warning/",
+          label: "気象庁 警報・注意報",
+          small: "大雨・洪水等の警報級の情報"
+        });
+        for (const it of rows) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = it.href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = it.label;
+          const sm = document.createElement("small");
+          sm.textContent = it.small;
+          li.appendChild(a);
+          li.appendChild(sm);
+          regionLinksList.appendChild(li);
+        }
+      }
+
+      function updateWeatherRegionUI() {
+        const p = prefEntryByCode(state.ui.regionPref);
+        weatherRegionHint.textContent =
+          "予報の参考表示です（代表地点は" +
+          p.name +
+          "周辺の目安）。警報・注意報・避難情報は気象庁・自治体で確認してください。";
+        weatherPrefBtn.textContent = "代表地点で更新（" + p.name + "）";
+      }
+
+      regionPrefSelect.innerHTML = "";
+      for (const pref of PREFECTURES) {
+        const o = document.createElement("option");
+        o.value = pref.code;
+        o.textContent = pref.name;
+        regionPrefSelect.appendChild(o);
+      }
+      regionPrefSelect.value = state.ui.regionPref;
+      regionPrefSelect.addEventListener("change", () => {
+        state.ui.regionPref = regionPrefSelect.value;
+        saveState(state);
+        renderRegionLinks();
+        updateWeatherRegionUI();
+        loadWeatherForSelectedPref();
+      });
+      renderRegionLinks();
+      updateWeatherRegionUI();
+
+      weatherPrefBtn.addEventListener("click", () => {
+        loadWeatherForSelectedPref();
+      });
+
+      weatherGeoBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          weatherOut.replaceChildren();
+          weatherOut.appendChild(document.createTextNode("このブラウザでは位置情報を使えません。"));
+          return;
+        }
+        weatherOut.replaceChildren();
+        weatherOut.appendChild(document.createTextNode("位置情報を取得中…"));
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const label = "現在地（緯度 " + lat.toFixed(3) + ", 経度 " + lon.toFixed(3) + "）";
+            loadWeather(lat, lon, label);
+          },
+          () => {
+            weatherOut.replaceChildren();
+            weatherOut.appendChild(document.createTextNode(
+              "位置情報を取得できませんでした。ブラウザの設定で許可するか、「代表地点で更新」ボタンをお試しください。"
+            ));
+          },
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }
+        );
+      });
+
+      /* 過去版の Service Worker が古い index.html を固定していた問題のため、
+         残っていれば解除してキャッシュ削除→1回だけ自動リロード。以降は通常どおり最新を表示。 */
+      swStatus.textContent = "チェック内容・地域設定はこの端末のブラウザに保存されます。";
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.getRegistrations().then(async (regs) => {
+          if (regs.length === 0) return;
+          await Promise.all(regs.map((r) => r.unregister()));
+          if ("caches" in window) {
+            const names = await caches.keys();
+            await Promise.all(names.map((n) => caches.delete(n)));
+          }
+          swStatus.textContent = "古い表示キャッシュを解除しました。再読み込みします…";
+          location.reload();
+        });
+      }
+
+      loadWeatherForSelectedPref();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
