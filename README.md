@@ -34,8 +34,8 @@
 1. [GitHub](https://github.com/) でリポジトリを新規作成する（例: `bousai_check_app`）。
 2. このプロジェクトのファイル（少なくとも `index.html`・`manifest.json`・`sw.js`・`README.md` など、リポジトリにあるものすべて）を **リポジトリのルート** に push する。
 3. GitHub 上でそのリポジトリを開き、**Settings → Pages** に進む。
-4. **Build and deployment** で **Source** を **Deploy from a branch** にし、**Branch** を `main`（または `master`）、フォルダを **`/ (root)`** にして Save。
-5. 1〜2 分待つと、画面上部に **Your site is live at `https://＜ユーザー名＞.github.io/＜リポジトリ名＞/`** のような URL が表示される。
+4. **Build and deployment** の **Source** で **GitHub Actions** を選ぶ（このリポジトリには `.github/workflows/deploy-pages.yml` があるので、初回は一覧から **Deploy to GitHub Pages** ワークフローを選んで **Run workflow** してもよい）。`main` へ push するたびにサイトが更新されます。
+5. **Actions** タブでデプロイが成功すると、**Settings → Pages** 上部に **Your site is live at `https://＜ユーザー名＞.github.io/＜リポジトリ名＞/`** のような URL が表示される。
 6. その URL をメール・LINE などで送れば、**スマホのブラウザからも**誰でも開いて操作できます。
 
 **注意**
